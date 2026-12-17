@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
-from .models import Profile
+from .models import Profile, Idea
+from django.contrib.auth.password_validation import validate_password
 
 User = get_user_model()
 
@@ -30,20 +31,63 @@ class UserSerializer(serializers.ModelSerializer):
             "email": {"required": True},
             "first_name": {"required": True},
             "last_name": {"required": True},
-            "password": {"write_only": True, "required": True, "min_length": 8},
-            "confirm_password": {"write_only": True, "required": True, "min_length": 8},
+            "password": {"write_only": True, "required": True},
+            "confirm_password": {"write_only": True, "required": True},
         }
 
+    def validate_email(self, value):
+        value = value.strip().lower()
+        if User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError("A user with this email already exists.")
+        return value
+
+    def validate_username(self, value):
+        value = value.strip().lower()
+
+        if len(value) < 3:
+            raise serializers.ValidationError(
+                "Username must contain at least 3 characters."
+            )
+
+        if len(value) > 30:
+            raise serializers.ValidationError(
+                "Username cannot contain more than 30 characters."
+            )
+
+        allowed = value.replace("_", "").replace(".", "")
+
+        if not allowed.isalnum():
+            raise serializers.ValidationError(
+                "Username can contain only letters, numbers, underscores and dots."
+            )
+
+        if User.objects.filter(username__iexact=value).exists():
+            raise serializers.ValidationError(
+                "This username is already taken."
+            )
+
+        return value
+    
     def validate(self, attrs):
-        if attrs["password"] != attrs["confirm_password"]:
+        user = User(
+            username=attrs.get("username"),
+            email=attrs.get("email"),
+            first_name=attrs.get("first_name"),
+            last_name=attrs.get("last_name"),
+        )
+
+        if attrs.get("password") != attrs.get("confirm_password"):
             raise serializers.ValidationError(
                 {"confirm_password": "Passwords do not match."}
             )
+
+        validate_password(attrs.get("password"), user=user)
 
         return attrs
 
     def create(self, validated_data):
         validated_data.pop("confirm_password", None)
+        
         return User.objects.create_user(**validated_data)
 
 class ProfileSerializer(serializers.ModelSerializer):
@@ -61,8 +105,6 @@ class ProfileSerializer(serializers.ModelSerializer):
             "portfolio_url",
         ]
         read_only_fields = ["id", "user"]
-
-from .models import Idea
 
 
 class IdeaSerializer(serializers.ModelSerializer):
