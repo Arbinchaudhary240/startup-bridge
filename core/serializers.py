@@ -37,8 +37,44 @@ class UserSerializer(serializers.ModelSerializer):
 
     def validate_email(self, value):
         value = value.strip().lower()
+        if len(value) < 5:
+            raise serializers.ValidationError(
+                "Email must contain at least 5 characters."
+            )
+        if len(value) > 254:
+            raise serializers.ValidationError(
+                "Email cannot contain more than 254 characters."
+            )
+        if "@" not in value or "." not in value:
+            raise serializers.ValidationError("Enter a valid email address.")
+        
         if User.objects.filter(email__iexact=value).exists():
             raise serializers.ValidationError("A user with this email already exists.")
+        return value
+
+    def validate_first_name(self, value):
+        value = value.strip()
+        if len(value) < 2:
+            raise serializers.ValidationError(
+                "First name must contain at least 2 characters."
+            )
+        if len(value) > 50:
+            raise serializers.ValidationError(
+                "First name cannot contain more than 50 characters."
+            )
+        return value
+
+    def validate_last_name(self, value):
+        value = value.strip()
+        if len(value) < 2:
+            raise serializers.ValidationError(
+                "Last name must contain at least 2 characters."
+            )
+        if len(value) > 50:
+            raise serializers.ValidationError(
+                "Last name cannot contain more than 50 characters."
+            )
+        
         return value
 
     def validate_username(self, value):
