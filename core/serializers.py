@@ -123,8 +123,9 @@ class UserSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         validated_data.pop("confirm_password", None)
-        
-        return User.objects.create_user(**validated_data)
+        user = User.objects.create_user(**validated_data)
+        Profile.objects.create(user=user)
+        return user
 
 class ProfileSerializer(serializers.ModelSerializer):
     user = UserSerializer(read_only=True)
