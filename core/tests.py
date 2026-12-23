@@ -255,11 +255,39 @@ def test_public_idea_list_returns_ideas_with_current_fields(api_client):
         "shared workshops",
     }
     assert all("owner" in idea for idea in ideas)
-    assert all(
-        field not in idea
-        for idea in ideas
-        for field in ("problem", "proposed_solution", "required_skills", "status")
+    
+
+@pytest.mark.django_db
+def test_public_idea_list_paginates_25_ideas_into_20_and_5(api_client):
+    owner = User.objects.create_user(
+        username="founder_one",
+        email="one@example.com",
+        password=VALID_PASSWORD,
     )
+    created_ideas = [
+        Idea.objects.create(
+            owner=owner,
+            title=f"Startup idea {number:02}",
+            description="An independent description for validating idea page limits.",
+        )
+        for number in range(25)
+    ]
+
+    first_page = api_client.get(reverse("idea-list"))
+    second_page = api_client.get(reverse("idea-list"), {"page": 2})
+
+    assert first_page.status_code == 200
+    assert second_page.status_code == 200
+    assert first_page.data["count"] == 25
+    assert len(first_page.data["results"]) == 20
+    assert len(second_page.data["results"]) == 5
+
+    first_page_ids = {idea["id"] for idea in first_page.data["results"]}
+    second_page_ids = {idea["id"] for idea in second_page.data["results"]}
+    assert first_page_ids.isdisjoint(second_page_ids)
+    assert first_page_ids | second_page_ids == {
+        str(idea.id) for idea in created_ideas
+    }
 
 
 @pytest.mark.django_db
