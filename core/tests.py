@@ -1,8 +1,12 @@
+from types import SimpleNamespace
+
 import pytest
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 from rest_framework.test import APIClient
-from core.models import Profile
+
+from core.models import Idea, Profile
+from core.serializers import IdeaSerializer
 
 
 User = get_user_model()
@@ -207,3 +211,147 @@ def test_authenticated_user_can_get_and_update_profile(api_client):
     assert update_response.data["bio"] == "Building a sustainable startup."
     assert update_response.data["skills"] == "Python, Django"
     assert update_response.data["experience_level"] == "senior"
+
+
+def idea_data(**overrides):
+    data = {
+        "title": "Community Composting",
+        "description": "A service connecting households with local composting sites.",
+    }
+    data.update(overrides)
+    return data
+
+
+@pytest.mark.django_db
+def test_public_idea_list_returns_ideas_with_current_fields(api_client):
+    first_owner = User.objects.create_user(
+        username="founder_one",
+        email="one@example.com",
+        password=VALID_PASSWORD,
+    )
+    second_owner = User.objects.create_user(
+        username="founder_two",
+        email="two@example.com",
+        password=VALID_PASSWORD,
+    )
+    Idea.objects.create(
+        owner=first_owner,
+        title="community composting",
+        description="A service connecting households with local composting sites.",
+    )
+    Idea.objects.create(
+        owner=second_owner,
+        title="shared workshops",
+        description="A directory for neighborhood skill-sharing workshops.",
+    )
+
+    response = api_client.get(reverse("idea-list"))
+
+    assert response.status_code == 200
+    ideas = response.data["results"]
+    assert len(ideas) == 2
+    assert {idea["title"] for idea in ideas} == {
+        "community composting",
+        "shared workshops",
+    }
+    assert all("owner" in idea for idea in ideas)
+    assert all(
+        field not in idea
+        for idea in ideas
+        for field in ("problem", "proposed_solution", "required_skills", "status")
+    )
+
+
+@pytest.mark.django_db
+def test_owner_idea_list_requires_authentication(api_client):
+    response = api_client.get(reverse("owner-idea-list"))
+
+    assert response.status_code == 401
+
+
+@pytest.mark.django_db
+def test_owner_idea_list_only_returns_authenticated_users_ideas(api_client):
+    owner = User.objects.create_user(
+        username="founder_one",
+        email="one@example.com",
+        password=VALID_PASSWORD,
+    )
+    other_owner = User.objects.create_user(
+        username="founder_two",
+        email="two@example.com",
+        password=VALID_PASSWORD,
+    )
+    owned_idea = Idea.objects.create(
+        owner=owner,
+        title="community composting",
+        description="A service connecting households with local composting sites.",
+    )
+    Idea.objects.create(
+        owner=other_owner,
+        title="shared workshops",
+        description="A directory for neighborhood skill-sharing workshops.",
+    )
+    api_client.force_authenticate(user=owner)
+
+    response = api_client.get(reverse("owner-idea-list"))
+
+    assert response.status_code == 200
+    ideas = response.data["results"]
+    assert len(ideas) == 1
+    assert ideas[0]["id"] == str(owned_idea.id)
+
+
+@pytest.mark.django_db
+def test_idea_serializer_creates_idea_for_request_user_and_normalizes_fields():
+    owner = User.objects.create_user(
+        username="founder_one",
+        email="one@example.com",
+        password=VALID_PASSWORD,
+    )
+    serializer = IdeaSerializer(
+        data=idea_data(
+            title="  Community Composting  ",
+            description="  A service connecting households with local composting sites.  ",
+        ),
+        context={"request": SimpleNamespace(user=owner)},
+    )
+
+    assert serializer.is_valid(), serializer.errors
+    idea = serializer.save()
+
+    assert idea.owner == owner
+    assert idea.title == "community composting"
+    assert idea.description == (
+        "A service connecting households with local composting sites."
+    )
+
+
+@pytest.mark.parametrize(
+    ("overrides", "error_field"),
+    [
+        ({"title": "Tiny"}, "title"),
+        ({"description": "Too short"}, "description"),
+        (
+            {
+                "title": "Community Composting",
+                "description": "Community Composting helps local households.",
+            },
+            "non_field_errors",
+        ),
+    ],
+)
+@pytest.mark.django_db
+def test_idea_serializer_rejects_invalid_creation_data(overrides, error_field):
+    owner = User.objects.create_user(
+        username="founder_one",
+        email="one@example.com",
+        password=VALID_PASSWORD,
+    )
+    serializer = IdeaSerializer(
+        data=idea_data(**overrides),
+        context={"request": SimpleNamespace(user=owner)},
+    )
+
+    assert not serializer.is_valid()
+    assert error_field in serializer.errors
+    assert Idea.objects.count() == 0

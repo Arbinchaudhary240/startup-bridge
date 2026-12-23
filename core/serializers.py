@@ -154,10 +154,6 @@ class IdeaSerializer(serializers.ModelSerializer):
             "owner",
             "title",
             "description",
-            "problem",
-            "proposed_solution",
-            "required_skills",
-            "status",
             "created_at",
             "updated_at",
         ]
@@ -167,3 +163,45 @@ class IdeaSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
+
+        extra_kwargs = {
+            "title": {"required": True},
+            "description": {"required": True},
+        }
+
+    def validate_title(self, value):
+        value = value.strip().lower()
+        if len(value) < 5:
+            raise serializers.ValidationError(
+                "Title must contain at least 5 characters."
+            )
+        if len(value) > 200:
+            raise serializers.ValidationError(
+                "Title cannot contain more than 200 characters."
+            )
+        return value
+    def validate_description(self, value):
+        value = value.strip()
+        if len(value) < 10:
+            raise serializers.ValidationError(
+                "Description must contain at least 10 characters."
+            )
+        if len(value) > 500:
+            raise serializers.ValidationError(
+                "Description cannot contain more than 500 characters."
+            )
+        return value
+    def validate(self, attrs):
+        title = attrs.get("title")
+        description = attrs.get("description")
+        if title and description:
+            if title.lower() in description.lower():
+                raise serializers.ValidationError(
+                    "Description should not contain the title."
+                )
+        return attrs
+
+    def create(self, validated_data):
+        user = self.context["request"].user
+        idea = Idea.objects.create(owner=user, **validated_data)
+        return idea

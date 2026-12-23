@@ -39,9 +39,6 @@ class Idea(models.Model):
     )
     title = models.CharField(max_length=200)
     description = models.TextField(max_length=500)
-    problem = models.TextField(max_length=500)
-    proposed_solution = models.TextField(blank=True, max_length=500)
-    required_skills = models.TextField(blank=True, max_length=300)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

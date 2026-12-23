@@ -3,3 +3,5 @@ from django.contrib.auth.admin import UserAdmin
 from .models import User, Profile, Idea
 
 admin.site.register(User, UserAdmin)
+admin.site.register(Profile)
+admin.site.register(Idea)
