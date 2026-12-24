@@ -291,6 +291,37 @@ def test_public_idea_list_paginates_25_ideas_into_20_and_5(api_client):
 
 
 @pytest.mark.django_db
+def test_public_idea_list_searches_title_description_and_owner(api_client):
+    owner = User.objects.create_user(
+        username="climate_builder",
+        first_name="Rae",
+        email="rae@example.com",
+        password=VALID_PASSWORD,
+    )
+    matching_idea = Idea.objects.create(
+        owner=owner,
+        title="neighborhood tool library",
+        description="A way for neighbors to share seldom-used equipment.",
+    )
+    Idea.objects.create(
+        owner=User.objects.create_user(
+            username="other_builder",
+            email="other@example.com",
+            password=VALID_PASSWORD,
+        ),
+        title="campus meal exchange",
+        description="Help students share extra meals safely.",
+    )
+
+    for query in ("library", "seldom-used", "climate_builder", "Rae"):
+        response = api_client.get(reverse("idea-list"), {"search": query})
+
+        assert response.status_code == 200
+        assert response.data["count"] == 1
+        assert response.data["results"][0]["id"] == str(matching_idea.id)
+
+
+@pytest.mark.django_db
 def test_owner_idea_list_requires_authentication(api_client):
     response = api_client.get(reverse("owner-idea-list"))
 
