@@ -15,7 +15,8 @@ class UserProfileView(generics.RetrieveUpdateAPIView):
     permission_classes = (IsAuthenticated,)
 
     def get_object(self):
-        return self.request.user.profile
+        profile, _ = Profile.objects.get_or_create(user=self.request.user)
+        return profile
 
 class IdeaListView(generics.ListAPIView):
     queryset = Idea.objects.order_by("-created_at")
@@ -30,6 +31,9 @@ class IdeaListView(generics.ListAPIView):
         "owner__last_name",
     ]
 
+class IdeaCreateView(generics.CreateAPIView):
+    serializer_class = IdeaSerializer
+    permission_classes = [IsAuthenticated]
 
 class OwnerIdeaListView(generics.ListAPIView):
     serializer_class = IdeaSerializer

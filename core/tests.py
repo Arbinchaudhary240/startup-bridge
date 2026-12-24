@@ -136,6 +136,31 @@ def test_registration_rejects_common_password(api_client, register_url):
     assert User.objects.count() == 0
 
 
+@pytest.mark.parametrize(
+    ("overrides", "error_field"),
+    [
+        ({"email": "not-an-email"}, "email"),
+        ({"first_name": "A"}, "first_name"),
+        ({"last_name": "B"}, "last_name"),
+        ({"first_name": "A" * 51}, "first_name"),
+        ({"last_name": "B" * 51}, "last_name"),
+    ],
+)
+@pytest.mark.django_db
+def test_registration_rejects_invalid_contact_fields(
+    api_client, register_url, overrides, error_field
+):
+    response = api_client.post(
+        register_url,
+        registration_data(**overrides),
+        format="json",
+    )
+
+    assert response.status_code == 400
+    assert error_field in response.data
+    assert User.objects.count() == 0
+
+
 @pytest.mark.django_db
 def test_login_returns_access_and_refresh_tokens(api_client):
     user = User.objects.create_user(
@@ -211,6 +236,47 @@ def test_authenticated_user_can_get_and_update_profile(api_client):
     assert update_response.data["bio"] == "Building a sustainable startup."
     assert update_response.data["skills"] == "Python, Django"
     assert update_response.data["experience_level"] == "senior"
+
+
+@pytest.mark.django_db
+def test_profile_endpoint_creates_missing_profile_for_authenticated_user(api_client):
+    user = User.objects.create_user(
+        username="profile_missing",
+        email="missing@example.com",
+        password=VALID_PASSWORD,
+    )
+    api_client.force_authenticate(user=user)
+
+    response = api_client.get(reverse("profile-detail"))
+
+    assert response.status_code == 200
+    assert response.data["user"]["username"] == user.username
+    assert Profile.objects.filter(user=user).exists()
+
+
+@pytest.mark.django_db
+def test_profile_rejects_invalid_url_without_changing_saved_data(api_client):
+    user = User.objects.create_user(
+        username="profile_url",
+        email="profile-url@example.com",
+        password=VALID_PASSWORD,
+    )
+    profile = Profile.objects.create(
+        user=user,
+        github_url="https://github.com/original",
+    )
+    api_client.force_authenticate(user=user)
+
+    response = api_client.patch(
+        reverse("profile-detail"),
+        {"github_url": "not-a-url"},
+        format="json",
+    )
+
+    assert response.status_code == 400
+    assert "github_url" in response.data
+    profile.refresh_from_db()
+    assert profile.github_url == "https://github.com/original"
 
 
 def idea_data(**overrides):
@@ -319,6 +385,120 @@ def test_public_idea_list_searches_title_description_and_owner(api_client):
         assert response.status_code == 200
         assert response.data["count"] == 1
         assert response.data["results"][0]["id"] == str(matching_idea.id)
+
+
+@pytest.mark.django_db
+def test_public_idea_list_returns_empty_page_for_unmatched_search(api_client):
+    response = api_client.get(reverse("idea-list"), {"search": "no-such-idea"})
+
+    assert response.status_code == 200
+    assert response.data["count"] == 0
+    assert response.data["results"] == []
+
+
+@pytest.mark.django_db
+def test_idea_create_requires_authentication(api_client):
+    response = api_client.post(
+        reverse("idea-create"),
+        idea_data(),
+        format="json",
+    )
+
+    assert response.status_code == 401
+    assert Idea.objects.count() == 0
+
+
+@pytest.mark.django_db
+def test_authenticated_user_can_create_idea_with_normalized_fields(api_client):
+    owner = User.objects.create_user(
+        username="idea_creator",
+        email="creator@example.com",
+        password=VALID_PASSWORD,
+    )
+    api_client.force_authenticate(user=owner)
+
+    response = api_client.post(
+        reverse("idea-create"),
+        idea_data(
+            title="  Community Composting  ",
+            description="  A service connecting households with local composting sites.  ",
+        ),
+        format="json",
+    )
+
+    assert response.status_code == 201
+    idea = Idea.objects.get()
+    assert idea.owner == owner
+    assert idea.title == "community composting"
+    assert idea.description == (
+        "A service connecting households with local composting sites."
+    )
+    assert response.data["id"] == str(idea.id)
+    assert "password" not in response.data["owner"]
+    assert "confirm_password" not in response.data["owner"]
+
+
+@pytest.mark.django_db
+def test_idea_create_ignores_client_supplied_owner(api_client):
+    owner = User.objects.create_user(
+        username="actual_owner",
+        email="actual@example.com",
+        password=VALID_PASSWORD,
+    )
+    other_user = User.objects.create_user(
+        username="other_owner",
+        email="other@example.com",
+        password=VALID_PASSWORD,
+    )
+    api_client.force_authenticate(user=owner)
+
+    response = api_client.post(
+        reverse("idea-create"),
+        {**idea_data(), "owner": str(other_user.id)},
+        format="json",
+    )
+
+    assert response.status_code == 201
+    assert Idea.objects.get().owner == owner
+    assert response.data["owner"]["username"] == owner.username
+
+
+@pytest.mark.parametrize(
+    ("payload", "error_field"),
+    [
+        ({"title": "Tiny", "description": "A sufficiently long description."}, "title"),
+        ({"title": "T" * 201, "description": "A sufficiently long description."}, "title"),
+        ({"title": "Valid title", "description": "Too short"}, "description"),
+        ({"title": "Valid title", "description": "D" * 501}, "description"),
+        (
+            {
+                "title": "Community Composting",
+                "description": "Community Composting can help local households.",
+            },
+            "non_field_errors",
+        ),
+        ({"title": "Valid title"}, "description"),
+        ({"description": "A sufficiently long description."}, "title"),
+    ],
+)
+@pytest.mark.django_db
+def test_idea_create_rejects_invalid_payloads(api_client, payload, error_field):
+    owner = User.objects.create_user(
+        username="idea_creator",
+        email="creator@example.com",
+        password=VALID_PASSWORD,
+    )
+    api_client.force_authenticate(user=owner)
+
+    response = api_client.post(
+        reverse("idea-create"),
+        payload,
+        format="json",
+    )
+
+    assert response.status_code == 400
+    assert error_field in response.data
+    assert Idea.objects.count() == 0
 
 
 @pytest.mark.django_db

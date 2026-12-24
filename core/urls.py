@@ -9,6 +9,7 @@ from .views import (
     OwnerIdeaListView,
     UserRegisterView,
     UserProfileView,
+    IdeaCreateView,
 )
 
 urlpatterns = [
@@ -18,5 +19,6 @@ urlpatterns = [
     path("token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
     path("logout/", TokenBlacklistView.as_view(), name="token_blacklist"),
     path("ideas/", IdeaListView.as_view(), name="idea-list"),
+    path("ideas/create/", IdeaCreateView.as_view(), name="idea-create"),
     path("my-ideas/", OwnerIdeaListView.as_view(), name="owner-idea-list")
 ]
