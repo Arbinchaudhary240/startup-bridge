@@ -1,29 +1,20 @@
 import { useState } from 'react'
 import { useAuth } from '../../context/useAuth'
+import BrandMark from '../../components/BrandMark'
 
 const INITIAL_FORM = {
-  full_name: '',
   username: '',
+  first_name: '',
+  last_name: '',
   email: '',
-  phone_number: '',
-  linkedin_url: '',
-  country: '',
-  role: 'FOUNDER',
   password: '',
   confirm_password: '',
 }
 
-const ROLES = [
-  { value: 'FOUNDER', label: 'Founder' },
-  { value: 'SPONSOR', label: 'Sponsor / Investor' },
-  { value: 'DEVELOPER', label: 'Developer' },
-  { value: 'MENTOR', label: 'Mentor' },
-  { value: 'BOTH', label: 'Founder and Contributor' },
-]
-
 export default function AuthModal({
   mode: initialMode = 'login',
   onClose,
+  onRegistered,
   onAuthenticated,
 }) {
   const { login, register } = useAuth()
@@ -62,12 +53,6 @@ export default function AuthModal({
 
     if (loading) return
 
-    if (isRegister && !/^[A-Z]{2}$/.test(form.country.trim().toUpperCase())) {
-      setFieldErrors({ country: 'Enter a valid two-letter country code, such as NP.' })
-      document.getElementById('country')?.focus()
-      return
-    }
-
     if (isRegister && form.password !== form.confirm_password) {
       setFieldErrors({ confirm_password: 'Passwords do not match.' })
       document.getElementById('confirm_password')?.focus()
@@ -78,13 +63,12 @@ export default function AuthModal({
 
     try {
       if (isRegister) {
-        const registrationData = {
-          ...form,
-          country: form.country.trim().toUpperCase(),
-          phone_number: form.phone_number.trim(),
-        }
-
-        await register(registrationData)
+        const username = form.username.trim().toLowerCase()
+        await register({ ...form, username })
+        setMode('login')
+        setForm({ ...INITIAL_FORM, username })
+        onRegistered?.()
+        return
       }
 
       const authenticatedUser = await login(
@@ -147,19 +131,19 @@ export default function AuthModal({
         </button>
 
         <div className="auth-brand-mark" aria-hidden="true">
-          S
+          <BrandMark />
         </div>
 
-        <p className="auth-eyebrow">YOUR NEXT CHAPTER STARTS HERE</p>
+        <p className="auth-eyebrow">YOUR STUDENT BUILDING COMMUNITY</p>
 
         <h2 id="auth-title">
-          {isRegister ? 'Create your account' : 'Welcome back'}
+          {isRegister ? 'Make room for what’s next.' : 'Good to have you back.'}
         </h2>
 
         <p className="auth-subtitle">
           {isRegister
-            ? 'Join StartupBridge and connect with founders, builders, and investors.'
-            : 'Log in to discover opportunities and continue building with StartupBridge.'}
+            ? 'Meet other students, learn by building, and find a project that gets you excited.'
+            : 'Sign in to pick up where you left off and keep learning with your community.'}
         </p>
 
         {error && (
@@ -171,21 +155,42 @@ export default function AuthModal({
 
         <form className="auth-form" onSubmit={handleSubmit}>
           {isRegister && (
-            <label htmlFor="full_name">
-              Full name <span className="auth-required">Required</span>
+            <label htmlFor="first_name">
+              First name <span className="auth-required">Required</span>
               <input
-                id="full_name"
-                name="full_name"
-                autoComplete="name"
-                placeholder="Your full name"
-                value={form.full_name}
+                id="first_name"
+                name="first_name"
+                autoComplete="given-name"
+                placeholder="Your first name"
+                value={form.first_name}
                 onChange={updateField}
                 required
-                aria-invalid={Boolean(fieldErrors.full_name)}
-                aria-describedby={fieldErrors.full_name ? 'full_name-error' : undefined}
-                maxLength={150}
+                aria-invalid={Boolean(fieldErrors.first_name)}
+                aria-describedby={fieldErrors.first_name ? 'first_name-error' : undefined}
+                minLength={2}
+                maxLength={50}
               />
-              {fieldErrors.full_name && <span className="auth-field-error" id="full_name-error">{fieldErrors.full_name}</span>}
+              {fieldErrors.first_name && <span className="auth-field-error" id="first_name-error">{fieldErrors.first_name}</span>}
+            </label>
+          )}
+
+          {isRegister && (
+            <label htmlFor="last_name">
+              Last name <span className="auth-required">Required</span>
+              <input
+                id="last_name"
+                name="last_name"
+                autoComplete="family-name"
+                placeholder="Your last name"
+                value={form.last_name}
+                onChange={updateField}
+                required
+                aria-invalid={Boolean(fieldErrors.last_name)}
+                aria-describedby={fieldErrors.last_name ? 'last_name-error' : undefined}
+                minLength={2}
+                maxLength={50}
+              />
+              {fieldErrors.last_name && <span className="auth-field-error" id="last_name-error">{fieldErrors.last_name}</span>}
             </label>
           )}
 
@@ -201,7 +206,8 @@ export default function AuthModal({
               required
               aria-invalid={Boolean(fieldErrors.username)}
               aria-describedby={fieldErrors.username ? 'username-error' : undefined}
-              maxLength={150}
+              minLength={isRegister ? 3 : undefined}
+              maxLength={isRegister ? 30 : 150}
             />
             {fieldErrors.username && <span className="auth-field-error" id="username-error">{fieldErrors.username}</span>}
           </label>
@@ -224,71 +230,6 @@ export default function AuthModal({
                   maxLength={254}
                 />
                 {fieldErrors.email && <span className="auth-field-error" id="email-error">{fieldErrors.email}</span>}
-              </label>
-
-              <label htmlFor="role">
-                I am joining as <span className="auth-required">Required</span>
-                <select
-                  id="role"
-                  name="role"
-                  value={form.role}
-                  onChange={updateField}
-                  required
-                >
-                  {ROLES.map((role) => (
-                    <option key={role.value} value={role.value}>
-                      {role.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label htmlFor="country">
-                Country code <span className="auth-required">Required</span>
-                <input
-                  id="country"
-                  name="country"
-                  placeholder="e.g. NP"
-                  value={form.country}
-                  onChange={updateField}
-                  required
-                  aria-invalid={Boolean(fieldErrors.country)}
-                  aria-describedby={fieldErrors.country ? 'country-error' : undefined}
-                  maxLength={2}
-                  autoCapitalize="characters"
-                />
-                {fieldErrors.country && <span className="auth-field-error" id="country-error">{fieldErrors.country}</span>}
-              </label>
-
-              <label htmlFor="phone_number">
-                Phone number <span className="auth-required">Required</span>
-                <input
-                  id="phone_number"
-                  name="phone_number"
-                  type="tel"
-                  autoComplete="tel"
-                  placeholder="Your phone number"
-                  value={form.phone_number}
-                  onChange={updateField}
-                  required
-                  aria-invalid={Boolean(fieldErrors.phone_number)}
-                  aria-describedby={fieldErrors.phone_number ? 'phone_number-error' : undefined}
-                  maxLength={30}
-                />
-                {fieldErrors.phone_number && <span className="auth-field-error" id="phone_number-error">{fieldErrors.phone_number}</span>}
-              </label>
-
-              <label htmlFor="linkedin_url">
-                LinkedIn profile <span className="auth-optional">Optional</span>
-                <input
-                  id="linkedin_url"
-                  name="linkedin_url"
-                  type="url"
-                  placeholder="https://www.linkedin.com/in/..."
-                  value={form.linkedin_url}
-                  onChange={updateField}
-                  maxLength={500}
-                />
               </label>
             </>
           )}
@@ -387,7 +328,7 @@ export default function AuthModal({
         </p>
 
         <p className="auth-security-note">
-          Your journey starts with a single step.
+          No experience needed. Just a willingness to learn.
         </p>
       </section>
     </div>

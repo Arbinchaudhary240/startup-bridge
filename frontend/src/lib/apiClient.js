@@ -7,7 +7,7 @@ if (
   && window.location.protocol === 'https:'
   && API_BASE_URL.startsWith('http://')
 ) {
-  throw new Error('The API must use HTTPS when StartupBridge is served over HTTPS.')
+  throw new Error('The API must use HTTPS when BuildToGather is served over HTTPS.')
 }
 
 const SESSION_EXPIRED_EVENT = 'startupbridge:session-expired'
@@ -80,7 +80,7 @@ async function refreshAccessToken() {
 
   refreshPromise = (async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/auth/token/refresh/`, {
+      const response = await fetch(`${API_BASE_URL}/token/refresh/`, {
         method: 'POST',
         headers: {
           Accept: 'application/json',
@@ -149,13 +149,8 @@ export async function apiRequest(
 ) {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`
   const canRefresh = !skipAuth
-    && !normalizedPath.startsWith('/auth/')
     && !signal?.aborted
-  let accessToken = token || (
-    skipAuth || normalizedPath.startsWith('/auth/')
-      ? null
-      : sessionStorage.getItem('access_token')
-  )
+  let accessToken = skipAuth ? null : token || sessionStorage.getItem('access_token')
 
   let response = await sendRequest(
     normalizedPath,

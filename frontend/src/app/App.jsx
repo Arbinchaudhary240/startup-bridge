@@ -3,11 +3,10 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { AuthProvider } from '../context/AuthContext.jsx'
 import AuthRoute from './AuthRoute'
 import HomePage from '../pages/homePage.jsx'
-import StartupDiscoveryPage from '../pages/StartupDiscoveryPage.jsx'
+import IdeaDiscoveryPage from '../pages/IdeaDiscoveryPage.jsx'
+import IdeaCreatePage from '../pages/IdeaCreatePage.jsx'
 import DashboardPage from '../pages/DashboardPage.jsx'
 import ProfilePage from '../pages/ProfilePage.jsx'
-import StartupFormPage from '../pages/StartupFormPage.jsx'
-import StartupDetailPage from '../pages/StartupDetailPage.jsx'
 import NotFoundPage from '../pages/NotFoundPage.jsx'
 import { useAuth } from '../context/useAuth.js'
 import Navbar from '../components/Navbar.jsx'
@@ -31,14 +30,13 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<HomePage />} />
-          <Route path="/startups" element={<ProtectedLayout><StartupDiscoveryPage /></ProtectedLayout>} />
+          <Route path="/ideas" element={<IdeaDiscoveryPage />} />
+          <Route path="/ideas/new" element={<ProtectedLayout><IdeaCreatePage /></ProtectedLayout>} />
           <Route path="/login" element={<AuthRoute mode="login" />} />
           <Route path="/register" element={<AuthRoute mode="register" />} />
           <Route path="/dashboard" element={<ProtectedLayout><DashboardPage /></ProtectedLayout>} />
           <Route path="/profile" element={<ProtectedLayout><ProfilePage /></ProtectedLayout>} />
-          <Route path="/startups/new" element={<ProtectedLayout><StartupFormPage /></ProtectedLayout>} />
-          <Route path="/startups/:startupId" element={<ProtectedLayout><StartupDetailPage /></ProtectedLayout>} />
-          <Route path="/startups/:startupId/edit" element={<ProtectedLayout><StartupFormPage /></ProtectedLayout>} />
+          {/* <Route path="/ideas/*" element={<Navigate to="/ideas" replace />} /> */}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </BrowserRouter>

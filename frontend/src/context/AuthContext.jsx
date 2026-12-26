@@ -1,4 +1,3 @@
-
 import {
   useCallback,
   useEffect,
@@ -31,7 +30,7 @@ export function AuthProvider({ children }) {
 
   // Always retrieve the profile from the server instead of trusting cached identity data.
   const fetchProfile = useCallback(async (token) => {
-    const profile = await apiRequest('/profile/me/', { token })
+    const profile = await apiRequest('/profile/', { token })
     const authenticatedUser = profile?.user ?? profile
 
     setUser(authenticatedUser)
@@ -51,7 +50,7 @@ export function AuthProvider({ children }) {
       }
 
       try {
-        const profile = await apiRequest('/profile/me/', { token })
+        const profile = await apiRequest('/profile/', { token })
 
         if (!cancelled) {
           setUser(profile?.user ?? profile)
@@ -76,9 +75,10 @@ export function AuthProvider({ children }) {
 
   // Login: Django issues the JWTs, then we fetch the actual user profile.
   const login = useCallback(async (username, password) => {
-    const tokens = await apiRequest('/auth/token/', {
+    const tokens = await apiRequest('/login/', {
       method: 'POST',
       body: { username, password },
+      skipAuth: true,
     })
 
     if (!tokens?.access) {
@@ -100,11 +100,12 @@ export function AuthProvider({ children }) {
     }
   }, [fetchProfile])
 
-  // Registration creates the account; the modal logs in afterward.
+  // Registration creates the account; the user signs in separately.
   const register = useCallback(async (formData) => {
-    return apiRequest('/auth/register/', {
+    return apiRequest('/register/', {
       method: 'POST',
       body: formData,
+      skipAuth: true,
     })
   }, [])
 

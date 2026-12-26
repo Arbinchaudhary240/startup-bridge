@@ -10,7 +10,7 @@ export default function NotFoundPage() {
         <span className="not-found-code">404</span>
         <h1>We couldn’t find that page</h1>
         <p>The link may be incorrect, or the page may have moved.</p>
-        <Link className="button button-primary" to="/">Back to StartupBridge</Link>
+        <Link className="button button-primary" to="/">Back to BuildToGather</Link>
       </main>
       <Footer />
     </div>

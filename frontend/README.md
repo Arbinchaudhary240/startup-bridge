@@ -1,8 +1,9 @@
-# StartupBridge frontend
+# BuildToGather frontend
 
-The StartupBridge web app helps founders share startup ideas and connect with
-potential sponsors, developers, and mentors. It is built with React and Vite
-and uses the Django API in the repository root.
+BuildToGather is a student collaboration hub for people beginning their
+journey in tech. It helps learners find project ideas, meet potential
+teammates, and turn new skills into work they can share. The interface is
+built with React and Vite and uses the Django API in the repository root.
 
 For backend setup, database configuration, and deployment settings, see the
 [backend README](../README.md).
@@ -12,7 +13,7 @@ For backend setup, database configuration, and deployment settings, see the
 ### Requirements
 
 - Node.js and npm
-- The StartupBridge API running locally, unless you are connecting to another
+- The BuildToGather API running locally, unless you are connecting to another
   API environment
 
 Install dependencies and start the Vite development server:
@@ -38,49 +39,45 @@ over HTTPS, the API must also use HTTPS.
 
 | Path | Description |
 | --- | --- |
-| `/` | Landing page and role-specific guide |
+| `/` | Student-focused landing page and getting-started guide |
 | `/login` | Sign in |
 | `/register` | Create an account |
-| `/startups` | Search and browse startup ideas |
-| `/startups/:startupId` | View a startup and send a connection request |
-| `/dashboard` | Manage startup listings, connection requests, and conversations |
-| `/profile` | Edit profile bio, skills, and organization |
-| `/startups/new` | Publish a startup idea |
-| `/startups/:startupId/edit` | Update one of your startup listings |
+| `/startups` | Explore student project ideas |
+| `/startups/:startupId` | View an idea and reach out to its owner |
+| `/dashboard` | Keep track of your ideas, invitations, and conversations |
+| `/profile` | Share your bio, skills, experience level, and work links |
+| `/startups/new` | Share an idea and invite others to build with you |
+| `/startups/:startupId/edit` | Update one of your ideas |
 
 Unknown paths show a not-found page. Startup discovery, details, and workspace
 pages require sign-in.
 
 ## Collaboration flow
 
-1. A founder publishes an idea with its title, problem, solution, and stage.
-2. A sponsor, developer, or mentor discovers an idea and submits a connection
-   request with one or more interests and a message.
-3. The founder accepts or rejects the request from the dashboard.
-4. Once accepted, both participants can exchange messages in the dashboard
-   conversation.
-
-Idea and Development listings can receive developer, mentor, and sponsor
-interests. Completed listings accept sponsor interest only. Sponsors see
-listings and may connect only within their registered country; the MVP uses the
-founder's country as the startup's country.
+1. A student shares a challenge they care about and a direction they want to
+   explore.
+2. Other learners discover the idea and reach out with their interests and a
+   short message.
+3. The idea owner can review and respond to collaboration invitations.
+4. Connected learners can continue the conversation and decide on a first
+   project milestone together.
 
 ## Dashboard and discovery behavior
 
-- Discovery uses server-side text search and stage filters, with six startups
+- Discovery uses server-side text search and stage filters, with six ideas
   per page.
 - Dashboard ideas, sent requests, received requests, and accepted conversations
   are shown in fixed-size, scrollable cards. Lists show newest items first.
 - Dashboard idea and request lists use server pagination and request up to 100
   items per page.
-- Startup titles are limited to 12 words. Problem and solution descriptions
+- Idea titles are limited to 12 words. Challenge and direction descriptions
   allow up to 100 words each. Connection messages allow up to 300 words.
-- Selecting a discovery card opens the full startup detail page.
+- Selecting an idea card opens its full project detail page.
 - An accepted conversation optionally offers a Google Meet shortcut and a
   suggested invitation message. Participants share the Meet link in chat.
 
-StartupBridge facilitates introductions; collaboration and project tracking
-happen outside the platform.
+BuildToGather makes it easier to find a starting point and meet other learners.
+Teams can choose the tools and workflow that fit their project.
 
 ## Authentication and API
 

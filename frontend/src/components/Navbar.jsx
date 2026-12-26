@@ -1,6 +1,7 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 import { useAuth } from '../context/useAuth'
+import BrandMark from './BrandMark'
 
 export default function Navbar() {
   const { user, authLoading, logout } = useAuth()
@@ -37,8 +38,9 @@ export default function Navbar() {
 
   return (
     <header className="navbar">
-      <Link className="brand" to="/" aria-label="StartupBridge home">
-        StartupBridge
+      <Link className="brand" to="/" aria-label="BuildToGather home">
+        <span className="brand-mark"><BrandMark /></span>
+        <span>Build<span className="brand-accent">Togather</span></span>
       </Link>
 
       <nav
@@ -48,9 +50,9 @@ export default function Navbar() {
         onClick={() => setMobileOpen(false)}
       >
         <NavLink to="/" end>Home</NavLink>
-        <NavLink to="/startups">Discover</NavLink>
+        <NavLink to="/ideas">Explore ideas</NavLink>
         <a href="/#how-it-works" onClick={handleHowItWorksClick}>How it works</a>
-        {!authLoading && user && <NavLink to="/dashboard">Workspace</NavLink>}
+        {!authLoading && user && <NavLink to="/dashboard">My space</NavLink>}
       </nav>
 
       <button
@@ -70,7 +72,7 @@ export default function Navbar() {
         {authLoading ? null : user ? (
           <>
             <span className="navbar-user">
-              {user.full_name || user.username || 'Account'}
+              {[user.first_name, user.last_name].filter(Boolean).join(' ') || user.username || 'Account'}
             </span>
             <Link className="navbar-login profile-nav-link" to="/profile">Profile</Link>
             <button
@@ -87,7 +89,7 @@ export default function Navbar() {
               Log in
             </Link>
             <Link className="navbar-cta" to="/register">
-              Get started
+              Join the community
             </Link>
           </>
         )}

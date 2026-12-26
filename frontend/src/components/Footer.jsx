@@ -2,8 +2,7 @@ export default function Footer() {
   return (
     <footer className="footer">
       <p>
-        © {new Date().getFullYear()} StartupBridge. Built to help
-        people build together.
+        © {new Date().getFullYear()} BuildToGather. Learn together. Build something real.
       </p>
     </footer>
   )
