@@ -19,7 +19,7 @@ class UserProfileView(generics.RetrieveUpdateAPIView):
         return profile
 
 class IdeaListView(generics.ListAPIView):
-    queryset = Idea.objects.order_by("-created_at")
+    queryset = Idea.objects.select_related("owner").order_by("-created_at")
     serializer_class = IdeaSerializer
     permission_classes = [AllowAny]
     filter_backends = [SearchFilter]
@@ -40,4 +40,8 @@ class OwnerIdeaListView(generics.ListAPIView):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        return Idea.objects.filter(owner=self.request.user).order_by("-created_at")
+        return (
+            Idea.objects.filter(owner=self.request.user)
+            .select_related("owner")
+            .order_by("-created_at")
+        )

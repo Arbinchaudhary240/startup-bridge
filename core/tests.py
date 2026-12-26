@@ -289,7 +289,9 @@ def idea_data(**overrides):
 
 
 @pytest.mark.django_db
-def test_public_idea_list_returns_ideas_with_current_fields(api_client):
+def test_public_idea_list_returns_ideas_with_current_fields(
+    api_client, django_assert_num_queries
+):
     first_owner = User.objects.create_user(
         username="founder_one",
         email="one@example.com",
@@ -311,7 +313,8 @@ def test_public_idea_list_returns_ideas_with_current_fields(api_client):
         description="A directory for neighborhood skill-sharing workshops.",
     )
 
-    response = api_client.get(reverse("idea-list"))
+    with django_assert_num_queries(2):
+        response = api_client.get(reverse("idea-list"))
 
     assert response.status_code == 200
     ideas = response.data["results"]
@@ -509,7 +512,9 @@ def test_owner_idea_list_requires_authentication(api_client):
 
 
 @pytest.mark.django_db
-def test_owner_idea_list_only_returns_authenticated_users_ideas(api_client):
+def test_owner_idea_list_only_returns_authenticated_users_ideas(
+    api_client, django_assert_num_queries
+):
     owner = User.objects.create_user(
         username="founder_one",
         email="one@example.com",
@@ -532,7 +537,8 @@ def test_owner_idea_list_only_returns_authenticated_users_ideas(api_client):
     )
     api_client.force_authenticate(user=owner)
 
-    response = api_client.get(reverse("owner-idea-list"))
+    with django_assert_num_queries(2):
+        response = api_client.get(reverse("owner-idea-list"))
 
     assert response.status_code == 200
     ideas = response.data["results"]
