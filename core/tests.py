@@ -3,10 +3,11 @@ from types import SimpleNamespace
 import pytest
 from django.contrib.auth import get_user_model
 from django.urls import reverse
+from rest_framework import serializers
 from rest_framework.test import APIClient
 
 from core.models import Idea, Profile
-from core.serializers import IdeaSerializer
+from core.serializers import IdeaSerializer, UserSerializer
 
 
 User = get_user_model()
@@ -85,6 +86,24 @@ def test_registration_rejects_case_insensitive_duplicate_username(
 
     assert response.status_code == 400
     assert "username" in response.data
+    assert User.objects.count() == 1
+
+
+@pytest.mark.django_db
+def test_registration_reports_username_conflict_if_taken_after_validation():
+    serializer = UserSerializer(data=registration_data())
+    assert serializer.is_valid(), serializer.errors
+
+    User.objects.create_user(
+        username="founder_7",
+        email="existing@example.com",
+        password=VALID_PASSWORD,
+    )
+
+    with pytest.raises(serializers.ValidationError) as exc_info:
+        serializer.save()
+
+    assert "username" in exc_info.value.detail
     assert User.objects.count() == 1
 
 

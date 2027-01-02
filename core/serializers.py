@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.db import IntegrityError, transaction
 from rest_framework import serializers
 from .models import Profile, Idea
 from django.contrib.auth.password_validation import validate_password
@@ -123,8 +124,16 @@ class UserSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         validated_data.pop("confirm_password", None)
-        user = User.objects.create_user(**validated_data)
-        Profile.objects.create(user=user)
+        try:
+            with transaction.atomic():
+                user = User.objects.create_user(**validated_data)
+                Profile.objects.create(user=user)
+        except IntegrityError:
+            if User.objects.filter(username__iexact=validated_data["username"]).exists():
+                raise serializers.ValidationError(
+                    {"username": "This username is already taken."}
+                )
+            raise
         return user
 
 class ProfileSerializer(serializers.ModelSerializer):
