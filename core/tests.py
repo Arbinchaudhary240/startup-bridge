@@ -56,6 +56,14 @@ def test_registration_creates_user_and_returns_safe_data(api_client, register_ur
 
 
 @pytest.mark.django_db
+def test_registration_checks_username_and_email_once(django_assert_num_queries):
+    serializer = UserSerializer(data=registration_data())
+
+    with django_assert_num_queries(2):
+        assert serializer.is_valid(), serializer.errors
+
+
+@pytest.mark.django_db
 def test_registration_rejects_mismatched_passwords(api_client, register_url):
     response = api_client.post(
         register_url,
